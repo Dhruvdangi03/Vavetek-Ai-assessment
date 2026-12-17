@@ -58,6 +58,30 @@ class TaskState:
         return rejected
 
 
+    def revalidate(self) -> int:
+        """Re-check every valid route after the constraints changed.
+
+        Routes that no longer pass move to the rejected list. Returns how many moved.
+        """
+        still_valid = []
+        moved = 0
+        for route in self.valid_routes:
+            try:
+                report = validate_route(list(route.waypoints), self.scene)
+                failed = report.failed_checks
+            except ValueError:             # start/goal moved: the route no longer fits
+                report, failed = None, ["bounds"]
+            if report is not None and report.is_valid:
+                still_valid.append(ValidRoute(route.id, route.waypoints, report.length_m,
+                                              report.min_clearance_m, route.strategy))
+            else:
+                self.rejected_routes.append(RejectedRoute(
+                    f"X{len(self.rejected_routes) + 1}", route.waypoints, failed,
+                    f"{route.strategy} [invalid after constraint change]"))
+                moved += 1
+        self.valid_routes = still_valid
+        return moved
+
 # ------------------------------------------------------------------ session
 
 def load_session(path: Path) -> dict | None:
@@ -102,7 +126,8 @@ def carry_over_routes(state: TaskState, session: dict) -> int:
     """
     carried = 0
     for stored in session.get("valid_routes", []):
-        candidate = Candidate(f"{stored.get('strategy', 'earlier request')} [from session]",
+        label = stored.get("strategy", "earlier request").replace(" [from session]", "")
+        candidate = Candidate(f"{label} [from session]",
                               tuple(tuple(p) for p in stored["waypoints"]))
         try:
             outcome = state.record_candidate(candidate)
