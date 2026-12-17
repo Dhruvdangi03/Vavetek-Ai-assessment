@@ -56,11 +56,18 @@ class LLMSettings:
     base_url: str = ""
     model: str = ""
     api_key: str = ""
+    defaulted: bool = False     # True when LLM_PROVIDER was not set and the stub was chosen
+
+
+STUB_DEFAULT_NOTICE = ("note: LLM_PROVIDER is not set, so the offline stub LLM is used. "
+                       "Copy .env.example to .env and set LLM_PROVIDER to use a real model.")
 
 
 def settings_from_env(env: dict | None = None) -> LLMSettings:
     env = os.environ if env is None else env
-    provider = env.get("LLM_PROVIDER", "stub").strip().lower()
+    provider = env.get("LLM_PROVIDER", "").strip().lower()
+    if not provider:
+        return LLMSettings("stub", defaulted=True)
     if provider == "openai":
         return LLMSettings("openai",
                            env.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),

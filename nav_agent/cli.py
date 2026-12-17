@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 from .agent import AgentFailure, run_agent
 from .event_log import EventLog, default_log_path
-from .llm import LLM, ConfigError, make_llm, settings_from_env
+from .llm import LLM, STUB_DEFAULT_NOTICE, ConfigError, make_llm, settings_from_env
 from .result import build_result, error_result, write_result
 from .scene import MalformedInput, load_scene, parse_scene
 from .task_state import TaskState, carry_over_routes, load_session, save_session
@@ -75,7 +75,12 @@ def handle_request(args: argparse.Namespace, log: EventLog, llm: LLM | None,
 
     # 2. Let the LLM drive the tools.
     try:
-        llm = llm or make_llm(settings_from_env())
+        if llm is None:
+            settings = settings_from_env()
+            if settings.defaulted:
+                print(STUB_DEFAULT_NOTICE, file=sys.stderr)
+                log.write("decision", summary=STUB_DEFAULT_NOTICE)
+            llm = make_llm(settings)
         log.write("decision", summary=f"using LLM {llm.name}")
         run_agent(state, llm, log, fault_injector)
     except ConfigError as exc:

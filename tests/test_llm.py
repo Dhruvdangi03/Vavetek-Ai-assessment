@@ -20,6 +20,13 @@ def test_provider_is_chosen_by_one_setting():
     assert ollama.base_url == "http://box:11434/v1" and ollama.model == "qwen2.5:7b"
 
 
+def test_missing_provider_falls_back_to_the_stub_and_says_so():
+    for env in ({}, {"LLM_PROVIDER": "  "}):
+        settings = settings_from_env(env)
+        assert settings.provider == "stub" and settings.defaulted
+    assert not settings_from_env({"LLM_PROVIDER": "stub"}).defaulted
+
+
 def test_make_llm_checks_its_settings():
     assert isinstance(make_llm(LLMSettings("stub")), StubLLM)
     with pytest.raises(ConfigError, match="OPENAI_API_KEY"):
