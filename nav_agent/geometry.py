@@ -29,29 +29,52 @@ def point_box_distance(p: Point, box: Box) -> float:
 
 
 def segment_box_distance(a: Point, b: Point, box: Box) -> float:
-    """Smallest distance from any point of segment a-b to the box.
+    """Exact smallest distance from any point of segment a-b to the box.
 
-    The distance from a point to a convex set is a convex function of the point,
-    so along a segment it is convex in t and a golden-section search finds the
-    exact minimum (far below the 1e-6 m tolerance after 100 steps).
+    Walk along the segment with p(t) = a + t*(b - a), t in [0, 1]. Split [0, 1]
+    at every t where a coordinate crosses a face plane of the box. Inside each
+    piece, every axis is either "below the box", "inside its range" or "above
+    the box", so the squared distance is a plain quadratic in t. Its minimum is
+    at the vertex (clamped to the piece) or at a piece end; we try all of them.
     """
-    def dist_at(t: float) -> float:
-        return point_box_distance(lerp(a, b, t), box)
+    direction = [bb - aa for aa, bb in zip(a, b)]
+    cuts = {0.0, 1.0}
+    for axis in range(3):
+        if direction[axis] != 0:
+            for face in (box.min[axis], box.max[axis]):
+                t = (face - a[axis]) / direction[axis]
+                if 0.0 < t < 1.0:
+                    cuts.add(t)
+    cuts = sorted(cuts)
 
-    inv_phi = (math.sqrt(5) - 1) / 2
-    lo, hi = 0.0, 1.0
-    x1, x2 = hi - inv_phi * (hi - lo), lo + inv_phi * (hi - lo)
-    f1, f2 = dist_at(x1), dist_at(x2)
-    for _ in range(100):
-        if f1 <= f2:
-            hi, x2, f2 = x2, x1, f1
-            x1 = hi - inv_phi * (hi - lo)
-            f1 = dist_at(x1)
+    best = math.inf
+    for t0, t1 in zip(cuts, cuts[1:]):
+        best = min(best, point_box_distance(lerp(a, b, t0), box))
+        t_vertex = quadratic_vertex(a, direction, box, (t0 + t1) / 2)
+        if t0 < t_vertex < t1:
+            best = min(best, point_box_distance(lerp(a, b, t_vertex), box))
+    return min(best, point_box_distance(b, box))
+
+
+def quadratic_vertex(a: Point, direction: list[float], box: Box, t_mid: float) -> float:
+    """Where the squared distance (a quadratic on the piece containing t_mid) is lowest.
+
+    On an axis outside the box the gap is (a + t*d - face), so the squared
+    distance is sum((c + t*d)^2) = A t^2 + B t + C with A = sum(d^2), B = 2 sum(c*d).
+    """
+    quad, lin = 0.0, 0.0
+    for axis in range(3):
+        value = a[axis] + direction[axis] * t_mid
+        if value < box.min[axis]:
+            face = box.min[axis]
+        elif value > box.max[axis]:
+            face = box.max[axis]
         else:
-            lo, x1, f1 = x1, x2, f2
-            x2 = lo + inv_phi * (hi - lo)
-            f2 = dist_at(x2)
-    return min(f1, f2, dist_at(0.0), dist_at(1.0))
+            continue                       # inside the box range: no gap on this axis
+        c = a[axis] - face
+        quad += direction[axis] ** 2
+        lin += 2 * c * direction[axis]
+    return -lin / (2 * quad) if quad > 0 else -1.0
 
 
 def point_segment_distance(p: Point, a: Point, b: Point) -> float:
