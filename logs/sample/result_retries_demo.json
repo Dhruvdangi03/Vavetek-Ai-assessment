@@ -1,0 +1,198 @@
+{
+  "schema_version": "1.0",
+  "scene_id": "A",
+  "request": "Find three routes and recommend the shortest.",
+  "status": "ok",
+  "preference": "shortest",
+  "constraints_applied": {
+    "start": [
+      1.0,
+      5.0,
+      2.0
+    ],
+    "goal": [
+      9.0,
+      5.0,
+      2.0
+    ],
+    "max_altitude": 9.0,
+    "max_distance": 30.0,
+    "clearance": 0.5,
+    "obstacle_ids": [
+      "O1"
+    ]
+  },
+  "routes": [
+    {
+      "id": "R1",
+      "rank": 1,
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.5,
+          2.5,
+          2.0
+        ],
+        [
+          6.5,
+          2.5,
+          2.0
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "length_m": 10.071,
+      "min_clearance_m": 0.5,
+      "validation": {
+        "status": "valid",
+        "checks": {
+          "obstacle_clearance": true,
+          "bounds": true,
+          "altitude": true,
+          "distance": true
+        }
+      },
+      "strategy": "grid_astar (res 0.5 m, clearance_weight 0)"
+    },
+    {
+      "id": "R2",
+      "rank": 2,
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.2,
+          7.8,
+          2.0
+        ],
+        [
+          6.8,
+          7.8,
+          2.0
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "length_m": 10.722,
+      "min_clearance_m": 0.8,
+      "validation": {
+        "status": "valid",
+        "checks": {
+          "obstacle_clearance": true,
+          "bounds": true,
+          "altitude": true,
+          "distance": true
+        }
+      },
+      "strategy": "detour +y (margin 0.3 m)"
+    },
+    {
+      "id": "R3",
+      "rank": 3,
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.2,
+          5.0,
+          5.8
+        ],
+        [
+          6.8,
+          5.0,
+          5.8
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "length_m": 12.382,
+      "min_clearance_m": 0.8,
+      "validation": {
+        "status": "valid",
+        "checks": {
+          "obstacle_clearance": true,
+          "bounds": true,
+          "altitude": true,
+          "distance": true
+        }
+      },
+      "strategy": "detour +z (margin 0.3 m)"
+    }
+  ],
+  "recommended_route_id": "R1",
+  "rejected_routes": [
+    {
+      "id": "X1",
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "failed_checks": [
+        "obstacle_clearance"
+      ],
+      "strategy": "direct"
+    },
+    {
+      "id": "X2",
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.2,
+          5.0,
+          -0.8
+        ],
+        [
+          6.8,
+          5.0,
+          -0.8
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "failed_checks": [
+        "bounds"
+      ],
+      "strategy": "detour -z (margin 0.3 m)"
+    }
+  ],
+  "attempts": 3,
+  "max_attempts": 12,
+  "explanation": "R1 is the shortest of 3 distinct valid route(s): 10.071 m long, minimum clearance 0.500 m (grid_astar (res 0.5 m, clearance_weight 0)). R2: 10.722 m, clearance 0.800 m (detour +y (margin 0.3 m)). R3: 12.382 m, clearance 0.800 m (detour +z (margin 0.3 m)). 2 candidate(s) were rejected by validation, e.g. X1 (direct) failed obstacle_clearance. Used 3 of 12 planning attempts. Agent note: Stub policy tried 3 generator call(s) (enough distinct routes).",
+  "constraint_changes": [
+    "preference -> shortest"
+  ]
+}

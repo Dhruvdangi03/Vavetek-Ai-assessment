@@ -1,0 +1,258 @@
+{
+  "schema_version": "1.0",
+  "scene_id": "A",
+  "request": "Use case B obstacles and limit altitude to 4 m.",
+  "status": "ok",
+  "preference": "shortest",
+  "constraints_applied": {
+    "start": [
+      1.0,
+      5.0,
+      2.0
+    ],
+    "goal": [
+      9.0,
+      5.0,
+      2.0
+    ],
+    "max_altitude": 4.0,
+    "max_distance": 30.0,
+    "clearance": 0.5,
+    "obstacle_ids": [
+      "O1",
+      "O2"
+    ]
+  },
+  "routes": [
+    {
+      "id": "R1",
+      "rank": 1,
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.5,
+          2.5,
+          2.0
+        ],
+        [
+          6.5,
+          2.5,
+          2.0
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "length_m": 10.071,
+      "min_clearance_m": 0.5,
+      "validation": {
+        "status": "valid",
+        "checks": {
+          "obstacle_clearance": true,
+          "bounds": true,
+          "altitude": true,
+          "distance": true
+        }
+      },
+      "strategy": "grid_astar (res 0.5 m, clearance_weight 0) [from session]"
+    },
+    {
+      "id": "R2",
+      "rank": 2,
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.2,
+          7.8,
+          2.0
+        ],
+        [
+          6.8,
+          7.8,
+          2.0
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "length_m": 10.722,
+      "min_clearance_m": 0.8,
+      "validation": {
+        "status": "valid",
+        "checks": {
+          "obstacle_clearance": true,
+          "bounds": true,
+          "altitude": true,
+          "distance": true
+        }
+      },
+      "strategy": "detour +y (margin 0.3 m) [from session]"
+    },
+    {
+      "id": "R3",
+      "rank": 3,
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.5,
+          2.5,
+          4.0
+        ],
+        [
+          6.5,
+          2.5,
+          4.0
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "length_m": 11.124,
+      "min_clearance_m": 0.5,
+      "validation": {
+        "status": "valid",
+        "checks": {
+          "obstacle_clearance": true,
+          "bounds": true,
+          "altitude": true,
+          "distance": true
+        }
+      },
+      "strategy": "grid_astar (res 0.5 m, clearance_weight 0, avoiding 2 route(s))"
+    }
+  ],
+  "recommended_route_id": "R1",
+  "rejected_routes": [
+    {
+      "id": "X1",
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.2,
+          2.2,
+          2.0
+        ],
+        [
+          6.8,
+          2.2,
+          2.0
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "failed_checks": [
+        "obstacle_clearance"
+      ],
+      "strategy": "detour -y (margin 0.3 m) [from session] [invalid after constraint change]"
+    },
+    {
+      "id": "X2",
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.2,
+          5.0,
+          5.8
+        ],
+        [
+          6.8,
+          5.0,
+          5.8
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "failed_checks": [
+        "altitude"
+      ],
+      "strategy": "detour +z (margin 0.3 m) [from session] [invalid after constraint change]"
+    },
+    {
+      "id": "X3",
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "failed_checks": [
+        "obstacle_clearance"
+      ],
+      "strategy": "direct"
+    },
+    {
+      "id": "X4",
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.2,
+          5.0,
+          -0.8
+        ],
+        [
+          6.8,
+          5.0,
+          -0.8
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "failed_checks": [
+        "bounds"
+      ],
+      "strategy": "detour -z (margin 0.3 m)"
+    }
+  ],
+  "attempts": 4,
+  "max_attempts": 12,
+  "explanation": "R1 is the shortest of 3 distinct valid route(s): 10.071 m long, minimum clearance 0.500 m (grid_astar (res 0.5 m, clearance_weight 0) [from session]). R2: 10.722 m, clearance 0.800 m (detour +y (margin 0.3 m) [from session]). R3: 11.124 m, clearance 0.500 m (grid_astar (res 0.5 m, clearance_weight 0, avoiding 2 route(s))). 4 candidate(s) were rejected by validation, e.g. X1 (detour -y (margin 0.3 m) [from session] [invalid after constraint change]) failed obstacle_clearance. Used 4 of 12 planning attempts. Agent note: Stub policy tried 4 generator call(s) (enough distinct routes).",
+  "constraint_changes": [
+    "max_altitude -> 4 m",
+    "obstacles -> those of case B (O1, O2)"
+  ]
+}
