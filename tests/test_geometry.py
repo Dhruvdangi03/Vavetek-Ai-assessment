@@ -42,3 +42,14 @@ def test_path_length_and_sampling():
 def test_point_segment_distance():
     assert point_segment_distance((1, 1, 0), (0, 0, 0), (2, 0, 0)) == pytest.approx(1)
     assert point_segment_distance((5, 0, 0), (0, 0, 0), (2, 0, 0)) == pytest.approx(3)
+
+
+def test_exact_segment_distance_matches_dense_sampling():
+    # Compare the closed form against brute force on a few awkward segments.
+    from nav_agent.geometry import lerp
+    box = Box("b", (4, 3, 0), (6, 7, 5))
+    segments = [((1, 5, 2), (3.4, 7.6, 2)), ((3.0, 2.0, 2), (7.0, 4.5, 2)),
+                ((0, 0, 9), (10, 10, 0)), ((6.5, 7.5, 5.5), (3.5, 7.5, 5.5))]
+    for a, b in segments:
+        brute = min(point_box_distance(lerp(a, b, i / 20000), box) for i in range(20001))
+        assert segment_box_distance(a, b, box) == pytest.approx(brute, abs=1e-4)
