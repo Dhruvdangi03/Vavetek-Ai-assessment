@@ -67,7 +67,8 @@ def run_agent(state: TaskState, llm: LLM, log: EventLog,
                 log.write("decision", summary="model stopped calling tools; finalising with what we have")
                 break
             text_nudges += 1
-            messages.append({"role": "user", "content": "Please continue by calling one of the tools."})
+            messages.append({"role": "user", "content": "Reply with a tool call, not text. If you are "
+                             "done, call the finish tool with your summary as its argument."})
             continue
 
         messages.append({"role": "assistant", "content": reply.text or None, "tool_calls": [

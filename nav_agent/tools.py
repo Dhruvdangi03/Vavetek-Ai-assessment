@@ -95,6 +95,8 @@ class ToolBox:
         self.fault_injector = fault_injector
         self.finished = False
         self.finish_warned = False
+        self.stale_warned = False
+        self.last_ranking: tuple[str, ...] | None = None   # what rank_routes last showed the LLM
         self.unresolved_input_error: str | None = None
         self.handlers = {
             "update_constraints": self.update_constraints,
@@ -210,10 +212,13 @@ class ToolBox:
 
     def rank_routes(self, args: dict) -> dict:
         chosen = self.distinct()
-        return {"preference": self.state.scene.preference,
-                "ranking": [{"rank": i, "final_id": f"R{i}", **route_summary(r)}
-                            for i, r in enumerate(chosen, start=1)],
-                "distinct_valid_routes": len(chosen)}
+        self.last_ranking = tuple(r.id for r in chosen)
+        # Show the ids exactly as they will appear in result.json (R1..R3).
+        ranking = [{**route_summary(r), "rank": i, "id": f"R{i}", "candidate_id": r.id}
+                   for i, r in enumerate(chosen, start=1)]
+        return {"preference": self.state.scene.preference, "ranking": ranking,
+                "distinct_valid_routes": len(chosen),
+                "note": "Quote these R ids and numbers in your finish summary."}
 
     def finish(self, args: dict) -> dict:
         state = self.state
@@ -225,9 +230,19 @@ class ToolBox:
                     "message": f"Only {found} distinct valid route(s) so far and {attempts_left} "
                                f"attempts left. Try other strategies or parameters, or call finish "
                                f"again to stop anyway."}
-        state.agent_summary = str(args.get("summary", ""))[:600]
+        ranking_now = tuple(r.id for r in self.distinct())
+        if ranking_now != self.last_ranking and not self.stale_warned:
+            self.stale_warned = True     # the summary would quote an old ranking
+            return {"ok": False,
+                    "message": "The ranking changed since your last rank_routes call (or you did not "
+                               "call it). Call rank_routes, then finish with the current numbers."}
+        summary = str(args.get("summary", ""))[:600]
+        if ranking_now == self.last_ranking:
+            state.agent_summary = summary
+        else:                            # never put a stale summary next to the real metrics
+            self.log.write("decision", summary=f"agent summary dropped (ranking changed): {summary}")
         self.finished = True
-        self.log.write("decision", summary=f"agent finished: {state.agent_summary}")
+        self.log.write("decision", summary=f"agent finished: {summary}")
         return {"ok": True}
 
     # ------------------------------------------------------------ helpers

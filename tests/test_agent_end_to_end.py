@@ -218,3 +218,25 @@ def test_session_flow_a_then_b_then_clearance(tmp_path):
     clearances = [r["min_clearance_m"] for r in bc["routes"]]
     assert clearances == sorted(clearances, reverse=True)
     assert clearances[0] > b["routes"][0]["min_clearance_m"]
+
+
+def test_summary_quoting_an_old_ranking_is_refused_then_dropped(tmp_path):
+    # rank after detour, then find a shorter route, then finish without ranking again
+    llm = ScriptedLLM(("generate_routes", {"strategy": "detour"}), ("rank_routes", {}),
+                      ("generate_routes", {"strategy": "grid_astar", "params": {"avoid_existing": False}}),
+                      ("finish", {"summary": "R1 is 10.722 m"}))
+    _, result, events = run(tmp_path, REQUEST_A, llm=llm)
+    finish_replies = [e["result"] for e in events if e["event"] == "tool_result" and e["tool"] == "finish"]
+    assert finish_replies[0]["ok"] is False and "ranking changed" in finish_replies[0]["message"]
+    assert "Agent note" not in result["explanation"]       # the stale summary is not shown
+    assert result["routes"][0]["length_m"] < 10.722
+
+
+def test_rank_routes_shows_final_ids(tmp_path):
+    llm = ScriptedLLM(("generate_routes", {"strategy": "detour"}), ("rank_routes", {}),
+                      ("finish", {"summary": "R1 wins"}))
+    _, result, events = run(tmp_path, REQUEST_A, llm=llm)
+    ranking = next(e["result"]["ranking"] for e in events
+                   if e["event"] == "tool_result" and e["tool"] == "rank_routes")
+    assert [r["id"] for r in ranking] == ["R1", "R2", "R3"]
+    assert result["explanation"].endswith("Agent note: R1 wins")
