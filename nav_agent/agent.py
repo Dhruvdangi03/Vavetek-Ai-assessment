@@ -11,8 +11,9 @@ The loop itself makes no planning decisions. It only:
 from __future__ import annotations
 
 import json
+import time
 
-from .config import MAX_ATTEMPTS, MAX_LLM_RETRIES
+from .config import LLM_RETRY_BASE_DELAY_S, LLM_RETRY_MAX_DELAY_S, MAX_ATTEMPTS, MAX_LLM_RETRIES
 from .event_log import EventLog
 from .llm import LLM, LLMError, LLMReply
 from .ranking import select_distinct
@@ -89,7 +90,7 @@ def run_agent(state: TaskState, llm: LLM, log: EventLog,
 
 
 def ask_llm(llm: LLM, messages: list[dict], log: EventLog, turn: int) -> LLMReply:
-    """One LLM call with bounded retries."""
+    """One LLM call with bounded retries and a growing wait between them (rate limits)."""
     for attempt in range(1 + MAX_LLM_RETRIES):
         try:
             reply = llm.chat(messages, TOOL_SPECS)
@@ -100,8 +101,16 @@ def ask_llm(llm: LLM, messages: list[dict], log: EventLog, turn: int) -> LLMRepl
             if attempt == MAX_LLM_RETRIES:
                 log.write("llm_failed", turn=turn, error=str(exc), retries=MAX_LLM_RETRIES)
                 raise AgentFailure("LLM_FAILURE", f"LLM failed after {MAX_LLM_RETRIES} retries: {exc}") from exc
-            log.write("retry", what="llm_call", turn=turn, retry=attempt + 1, error=str(exc))
+            wait_s = retry_delay(exc, attempt)
+            log.write("retry", what="llm_call", turn=turn, retry=attempt + 1, wait_s=wait_s, error=str(exc))
+            time.sleep(wait_s)
     raise AssertionError("unreachable")
+
+
+def retry_delay(exc: LLMError, attempt: int) -> float:
+    """Wait what the server asked for, else 2, 4, 8 s; never more than the cap."""
+    wanted = exc.retry_after_s if exc.retry_after_s is not None else LLM_RETRY_BASE_DELAY_S * 2 ** attempt
+    return min(wanted, LLM_RETRY_MAX_DELAY_S)
 
 
 def opening_message(state: TaskState) -> str:

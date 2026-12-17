@@ -71,7 +71,7 @@ class StubLLM:
     def chat(self, messages: list[dict], tools: list[dict]) -> LLMReply:
         self.calls += 1
         if self.calls <= self.fail_first_calls:
-            raise LLMError("simulated LLM outage")
+            raise LLMError("simulated LLM outage", retry_after_s=0)
         history = tool_history(messages)
         name, args = self.next_step(messages, history)
         return LLMReply(text="", tool_calls=[ToolCall(f"call_{self.calls}", name, json.dumps(args))])

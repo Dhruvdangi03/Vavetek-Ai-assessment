@@ -99,3 +99,35 @@ def test_stub_can_simulate_an_outage():
     with pytest.raises(LLMError):
         llm.chat(conversation("Go."), [])
     assert llm.chat(conversation("Go."), []).tool_calls
+
+
+# ------------------------------------------------------------ retry waits
+
+def test_llm_retries_wait_and_respect_retry_after(monkeypatch):
+    from nav_agent import agent
+    from nav_agent.event_log import EventLog
+
+    waits = []
+    monkeypatch.setattr(agent.time, "sleep", waits.append)
+
+    class RateLimited:
+        name = "rate-limited"
+
+        def __init__(self):
+            self.errors = [LLMError("429", retry_after_s=9.3), LLMError("503"), LLMError("429", 500)]
+
+        def chat(self, messages, tools):
+            if self.errors:
+                raise self.errors.pop(0)
+            return StubLLM().chat(conversation("Go."), tools)
+
+    agent.ask_llm(RateLimited(), [], EventLog(None), turn=1)
+    assert waits == [9.3, 4.0, 30.0]      # server's wait, then backoff, then the cap
+
+
+def test_retry_after_header_is_read():
+    from nav_agent.llm import retry_after
+    error = Exception("429")
+    error.response = SimpleNamespace(headers={"retry-after": "7"})
+    assert retry_after(error) == 7.0
+    assert retry_after(Exception("no response")) is None

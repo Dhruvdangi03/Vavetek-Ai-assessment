@@ -15,7 +15,14 @@ from typing import Protocol
 
 
 class LLMError(RuntimeError):
-    """The LLM call failed (network, auth, bad response...)."""
+    """The LLM call failed (network, auth, rate limit, bad response...).
+
+    `retry_after_s` is how long the server asked us to wait (None = not said).
+    """
+
+    def __init__(self, message: str, retry_after_s: float | None = None):
+        super().__init__(message)
+        self.retry_after_s = retry_after_s
 
 
 class ConfigError(ValueError):
@@ -98,7 +105,16 @@ class OpenAICompatibleLLM:
                 tool_choice="auto", temperature=0)
             message = response.choices[0].message
         except Exception as exc:          # any SDK/network error becomes one error type
-            raise LLMError(f"{type(exc).__name__}: {exc}") from exc
+            raise LLMError(f"{type(exc).__name__}: {exc}", retry_after(exc)) from exc
         calls = [ToolCall(c.id, c.function.name, c.function.arguments or "{}")
                  for c in (message.tool_calls or [])]
         return LLMReply(message.content or "", calls)
+
+
+def retry_after(exc: Exception) -> float | None:
+    """The server's Retry-After header in seconds, if the error carries one (e.g. HTTP 429)."""
+    response = getattr(exc, "response", None)
+    try:
+        return float(response.headers["retry-after"])
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
