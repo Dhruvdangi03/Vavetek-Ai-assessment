@@ -240,3 +240,31 @@ def test_rank_routes_shows_final_ids(tmp_path):
                    if e["event"] == "tool_result" and e["tool"] == "rank_routes")
     assert [r["id"] for r in ranking] == ["R1", "R2", "R3"]
     assert result["explanation"].endswith("Agent note: R1 wins")
+
+
+def test_model_cannot_remove_the_wall_to_escape_infeasibility(tmp_path):
+    # Replays what a real model did on case C: after the proof it removed the wall.
+    llm = ScriptedLLM(("check_feasibility", {}),
+                      ("update_constraints", {"remove_obstacle_ids": ["wall"]}),
+                      ("generate_routes", {"strategy": "direct"}))
+    _, result, events = run(tmp_path, REQUEST_A, scene="case_c.json", llm=llm)
+    refused = [e["result"] for e in events if e["event"] == "tool_result" and e["tool"] == "update_constraints"]
+    assert "Refused" in refused[0]["error"]
+    assert result["status"] == "infeasible"
+    assert result["constraints_applied"]["obstacle_ids"] == ["wall"]
+    assert result["routes"] == []
+
+
+def test_finishing_on_carried_over_routes_without_searching_is_reminded_once(tmp_path):
+    # This happened with a real model: it re-ranked the session's routes and stopped.
+    session = tmp_path / "session.json"
+    run(tmp_path, REQUEST_A, session=session, name="first")     # stub finds 3 routes
+    llm = ScriptedLLM(("update_constraints", {"preference": "clearance"}), ("rank_routes", {}),
+                      ("finish", {"summary": "done"}),
+                      ("generate_routes", {"strategy": "grid_astar", "params": {"clearance_weight": 3}}),
+                      ("rank_routes", {}))
+    _, result, events = run(tmp_path, "Now find the route with the greatest clearance.",
+                            llm=llm, session=session, name="second")
+    first_finish = next(e["result"] for e in events if e["event"] == "tool_result" and e["tool"] == "finish")
+    assert first_finish["ok"] is False and "not searched" in first_finish["message"]
+    assert result["attempts"] == 1 and result["preference"] == "clearance"

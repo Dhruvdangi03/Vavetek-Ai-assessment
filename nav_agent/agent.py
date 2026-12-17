@@ -30,15 +30,19 @@ choose which tool to call next, with which arguments, until the task is done.
 How to work:
 1. If the request changes any constraint (preference, altitude cap, distance limit, clearance,
    obstacles, start or goal), call update_constraints with ONLY the changed fields.
+   NEVER change a constraint the user did not ask for: do not remove or add obstacles, and do not
+   relax limits to make the task feasible. The tool refuses changes not stated in the request.
    "shortest" -> preference "shortest"; "greatest/most/maximum clearance" or "safest" -> preference "clearance".
    "Use case B obstacles" -> obstacles_from_case "B".
-2. Call check_feasibility. If it proves infeasibility, call finish straight away.
+2. Call check_feasibility. If it proves infeasibility, that IS the answer: call finish straight away.
 3. Call generate_routes until distinct_valid_routes is at least 3, changing the strategy or
    parameters whenever a call adds no new distinct route. Good order: direct, detour,
    grid_astar (avoid_existing false for the best shortest route), then grid_astar with
    avoid_existing true (default) to find alternatives, a finer resolution (0.25) or another
    detour margin if that fails. For the clearance preference, use grid_astar with
    clearance_weight 2-5 and detour with a larger margin (1-2 m).
+   Routes carried over from an earlier request still need at least one new search aimed at the
+   current preference.
    You have {MAX_ATTEMPTS} attempts in total; each generate_routes call uses one.
 4. Call rank_routes, then finish with a short summary quoting the metrics rank_routes returned.
 Always respond with a tool call."""
