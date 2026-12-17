@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Secrets: never commit a real .env
+.env
+
+# Session state written by run.py --session
+session*.json
+!datasets/**
+
+# Original assignment brief (kept locally, not part of the submission)
+Vavetek_Assignment/
+Vavetek_Assignment.zip
+
+# Scratch logs (the committed sample lives in logs/sample/)
+logs/*.jsonl
