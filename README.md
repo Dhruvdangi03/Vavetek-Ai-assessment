@@ -33,7 +33,7 @@ For a free option, use the Groq free tier: create a key at console.groq.com and 
 ```
 LLM_PROVIDER=openai
 OPENAI_BASE_URL=https://api.groq.com/openai/v1
-OPENAI_MODEL=llama-3.3-70b-versatile
+OPENAI_MODEL=openai/gpt-oss-120b
 OPENAI_API_KEY=<your key>
 ```
 For Ollama: `ollama pull qwen2.5:7b`, then set `LLM_PROVIDER=ollama`. Pick a model that supports tool calls.
@@ -116,6 +116,7 @@ nav_agent/
   task_state.py         per-request state, session file
   tools.py              tool schemas + handlers given to the LLM
   agent.py              the LLM loop (+ system prompt)
+  grounding.py          refuses constraint changes the request did not ask for
   llm.py / stub_llm.py  providers (openai-compatible, ollama) / offline stub
   result.py             final status, explanation, schema check
   event_log.py          JSON-lines log
@@ -134,18 +135,29 @@ logs/sample/            sample run logs (tool calls, retries, validation outcome
 - **Ranking**: preference first, a 0.001 m tie band, then the other metric, then fewer waypoints, then lexicographic waypoint order.
 - **Attempts**: at most 12 per request. One attempt is one generator call plus validation of everything it returned. A call with bad arguments goes back to the LLM as an error and does not use an attempt. An unexpected tool exception is retried ≤ 3 times; after that the result is `error/TOOL_FAILURE`. LLM calls are also retried ≤ 3 times, then the result is `error/LLM_FAILURE`.
 - **Honesty**: only routes that passed validation can appear in `routes`. They are validated again after rounding, just before writing. `infeasible` is reported only with a proof from `feasibility.py`; otherwise the result is `not_found`. The status is chosen in `result.py`, never by the LLM.
+- **Grounding (the LLM cannot change the problem)**: every constraint change the LLM proposes must be traceable to the request text. The field's topic word must appear, along with its numbers, obstacle ids or case name (`grounding.py`). During testing, a live model faced with case C's infeasibility proof *removed the wall* and later invented an obstacle; such changes are now refused, and the model is told why.
+- **Rate limits**: LLM retries wait 2, 4, 8 s, or the server's `Retry-After`, capped at 30 s.
 - **Replanning**: when constraints change, every known route is re-validated. Routes that break (e.g. A's over-the-top route under B's 4 m cap) move to `rejected_routes`, and the LLM searches again.
 
 ## 5. Results of the required runs
 
-These files were produced with `LLM_PROVIDER=stub`, because no API key was configured while I was building this. To regenerate them with a real LLM, set it in `.env` and run `./scripts/run_public_cases.sh`.
+Produced by `./scripts/run_public_cases.sh` with a **real LLM**: Groq, `openai/gpt-oss-120b` (`LLM_PROVIDER=openai`).
+The model chose every tool call itself, as `logs/sample/run_*.jsonl` shows. `python scripts/check_results.py results/*.json` re-checks every route independently.
 
-| File | Status | Routes (length / min clearance) |
-|---|---|---|
-| `results/result_A.json` | ok | 10.071 / 0.500 · 10.722 / 0.800 · 12.382 / 0.800 |
-| `results/result_B.json` | ok | 10.071 / 0.500 (gap between O1 and O2 at y = 2.5) · 10.722 / 0.800 (+y side) · 11.124 / 0.500 |
-| `results/result_B_clearance.json` | ok | **13.648 / 2.121** · 13.721 / 1.414 · 10.722 / 0.800 (ranked by clearance) |
-| `results/result_C.json` | infeasible | `WALL_SEPARATES_START_GOAL`: the wall plus its 0.5 m clearance covers the whole y-z cross-section |
+| File | Status | Attempts | Routes, rank order (length m / min clearance m) |
+|---|---|---|---|
+| `results/result_A.json` | ok | 2 | 10.722 / 0.800 · 10.722 / 0.800 · 12.382 / 0.800 |
+| `results/result_B.json` | ok | 4 | 10.071 / 0.500 · 10.722 / 0.800 · 10.941 / 0.500 |
+| `results/result_B_clearance.json` | ok | 1 | 17.118 / 2.828 · 10.722 / 0.800 · 10.071 / 0.500 |
+| `results/result_C.json` | infeasible | 0 | `WALL_SEPARATES_START_GOAL`: the wall plus its 0.5 m clearance covers the whole y-z cross-section |
+
+What the model did (from the logs):
+- **A**: check feasibility → `direct` (rejected: goes through O1) → `detour` (3 valid; the "under" side is rejected for `bounds`) → rank → finish.
+- **B**: `update_constraints({"max_altitude": 4, "obstacles_from_case": "B"})`. A's routes were re-validated: the over-the-top and −y routes are now rejected (`altitude`, `obstacle_clearance`). It then replanned with 4 searches and found the 1 m gap between O1 and O2 at y = 2.5.
+- **B clearance**: `update_constraints({"preference": "clearance"})` → `grid_astar` with a clearance weight → a route with **2.828 m** minimum clearance ranks first.
+- **C**: `check_feasibility` proves infeasibility → finish. No search was needed, and the constraints were left untouched.
+
+Results vary slightly between LLM runs (the model may pick different strategies), but every reported route is validated by code. With `LLM_PROVIDER=stub` the same script runs offline and deterministically.
 
 ## 6. Assumptions
 
@@ -162,5 +174,7 @@ These files were produced with `LLM_PROVIDER=stub`, because no API key was confi
 - **"Fewer distinct routes exist" is never claimed as proven.** A `partial` result always uses `budget_exhausted`.
 - **`grid_astar` is resolution-limited.** At 0.5 m it can miss passages narrower than the grid spacing; `resolution: 0.25` helps but is slower, about 1–4 s per call. Smoothing shortens routes but they are not globally optimal.
 - **Greatest clearance is "greatest found"**, from clearance-weighted search, not a proven maximum.
+- **Grounding is keyword based.** A paraphrase that avoids the topic words (e.g. "stay under 4 m" without "altitude", "height", "below" or "high") is refused. The model is told why, and the user can rephrase.
+- **The free Groq tier is slow** (8,000 tokens per minute), so one request can take 1–3 minutes of rate-limit waits.
 - **The stub policy is a fixed rule set** with regex request parsing. It exists for offline tests, not to understand language. Real requests should use a real LLM.
 - Small models served through Ollama sometimes produce malformed tool calls. Those calls are reported back to the model, or retried as LLM failures, but a weak model may still stop early. When it does, the result is honestly `partial` or `not_found`.
