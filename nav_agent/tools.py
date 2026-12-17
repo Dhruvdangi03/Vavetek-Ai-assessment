@@ -240,7 +240,7 @@ class ToolBox:
                                "earlier requests were found for a different goal; run generate_routes "
                                "suited to the current preference, then rank_routes and finish."}
         ranking_now = tuple(r.id for r in self.distinct())
-        if ranking_now != self.last_ranking and not self.stale_warned:
+        if ranking_now and ranking_now != self.last_ranking and not self.stale_warned:
             self.stale_warned = True     # the summary would quote an old ranking
             return {"ok": False,
                     "message": "The ranking changed since your last rank_routes call (or you did not "
