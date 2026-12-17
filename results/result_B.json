@@ -60,7 +60,7 @@
           "distance": true
         }
       },
-      "strategy": "grid_astar (res 0.5 m, clearance_weight 0) [from session]"
+      "strategy": "grid_astar (res 0.5 m, clearance_weight 0)"
     },
     {
       "id": "R2",
@@ -110,12 +110,12 @@
           2.0
         ],
         [
-          3.5,
+          3.75,
           2.5,
           4.0
         ],
         [
-          6.5,
+          6.25,
           2.5,
           4.0
         ],
@@ -125,7 +125,7 @@
           2.0
         ]
       ],
-      "length_m": 11.124,
+      "length_m": 10.941,
       "min_clearance_m": 0.5,
       "validation": {
         "status": "valid",
@@ -136,7 +136,7 @@
           "distance": true
         }
       },
-      "strategy": "grid_astar (res 0.5 m, clearance_weight 0, avoiding 2 route(s))"
+      "strategy": "grid_astar (res 0.25 m, clearance_weight 0, avoiding 2 route(s))"
     }
   ],
   "recommended_route_id": "R1",
@@ -250,7 +250,7 @@
   ],
   "attempts": 4,
   "max_attempts": 12,
-  "explanation": "R1 is the shortest of 3 distinct valid route(s): 10.071 m long, minimum clearance 0.500 m (grid_astar (res 0.5 m, clearance_weight 0) [from session]). R2: 10.722 m, clearance 0.800 m (detour +y (margin 0.3 m) [from session]). R3: 11.124 m, clearance 0.500 m (grid_astar (res 0.5 m, clearance_weight 0, avoiding 2 route(s))). 4 candidate(s) were rejected by validation, e.g. X1 (detour -y (margin 0.3 m) [from session] [invalid after constraint change]) failed obstacle_clearance. Used 4 of 12 planning attempts. Agent note: Stub policy tried 4 generator call(s) (enough distinct routes).",
+  "explanation": "R1 is the shortest of 3 distinct valid route(s): 10.071 m long, minimum clearance 0.500 m (grid_astar (res 0.5 m, clearance_weight 0)). R2: 10.722 m, clearance 0.800 m (detour +y (margin 0.3 m) [from session]). R3: 10.941 m, clearance 0.500 m (grid_astar (res 0.25 m, clearance_weight 0, avoiding 2 route(s))). 4 candidate(s) were rejected by validation, e.g. X1 (detour -y (margin 0.3 m) [from session] [invalid after constraint change]) failed obstacle_clearance. Used 4 of 12 planning attempts. Agent note: The shortest feasible route is R1 (grid_astar, length \u2248 10.07\u202fm, clearance \u2248 0.5\u202fm). The next best alternatives are R2 (detour, length \u2248 10.72\u202fm, clearance \u2248 0.8\u202fm) and R3 (grid_astar finer resolution, length \u2248 10.94\u202fm, clearance \u2248 0.5\u202fm).",
   "constraint_changes": [
     "max_altitude -> 4 m",
     "obstacles -> those of case B (O1, O2)"

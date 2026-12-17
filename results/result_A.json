@@ -33,13 +33,13 @@
           2.0
         ],
         [
-          3.5,
-          2.5,
+          3.2,
+          2.2,
           2.0
         ],
         [
-          6.5,
-          2.5,
+          6.8,
+          2.2,
           2.0
         ],
         [
@@ -48,8 +48,8 @@
           2.0
         ]
       ],
-      "length_m": 10.071,
-      "min_clearance_m": 0.5,
+      "length_m": 10.722,
+      "min_clearance_m": 0.8,
       "validation": {
         "status": "valid",
         "checks": {
@@ -59,7 +59,7 @@
           "distance": true
         }
       },
-      "strategy": "grid_astar (res 0.5 m, clearance_weight 0)"
+      "strategy": "detour -y (margin 0.3 m)"
     },
     {
       "id": "R2",
@@ -189,10 +189,8 @@
       "strategy": "detour -z (margin 0.3 m)"
     }
   ],
-  "attempts": 3,
+  "attempts": 2,
   "max_attempts": 12,
-  "explanation": "R1 is the shortest of 3 distinct valid route(s): 10.071 m long, minimum clearance 0.500 m (grid_astar (res 0.5 m, clearance_weight 0)). R2: 10.722 m, clearance 0.800 m (detour +y (margin 0.3 m)). R3: 12.382 m, clearance 0.800 m (detour +z (margin 0.3 m)). 2 candidate(s) were rejected by validation, e.g. X1 (direct) failed obstacle_clearance. Used 3 of 12 planning attempts. Agent note: Stub policy tried 3 generator call(s) (enough distinct routes).",
-  "constraint_changes": [
-    "preference -> shortest"
-  ]
+  "explanation": "R1 is the shortest of 3 distinct valid route(s): 10.722 m long, minimum clearance 0.800 m (detour -y (margin 0.3 m)). R2: 10.722 m, clearance 0.800 m (detour +y (margin 0.3 m)). R3: 12.382 m, clearance 0.800 m (detour +z (margin 0.3 m)). 2 candidate(s) were rejected by validation, e.g. X1 (direct) failed obstacle_clearance. Used 2 of 12 planning attempts. Agent note: The shortest routes are R1 and R2, each 10.722\u202fm long with 0.8\u202fm minimum clearance; the next best is R3 at 12.382\u202fm.",
+  "constraint_changes": []
 }

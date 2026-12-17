@@ -34,24 +34,24 @@
           2.0
         ],
         [
-          2.0,
+          1.0,
           8.0,
-          2.0
+          0.5
         ],
         [
-          3.5,
-          9.5,
-          2.0
+          3.0,
+          10.0,
+          0.5
         ],
         [
           7.0,
-          9.0,
-          2.0
+          10.0,
+          0.5
         ],
         [
-          9.0,
+          10.0,
           7.0,
-          2.0
+          0.5
         ],
         [
           9.0,
@@ -59,8 +59,8 @@
           2.0
         ]
       ],
-      "length_m": 13.648,
-      "min_clearance_m": 2.121,
+      "length_m": 17.118,
+      "min_clearance_m": 2.828,
       "validation": {
         "status": "valid",
         "checks": {
@@ -70,59 +70,11 @@
           "distance": true
         }
       },
-      "strategy": "grid_astar (res 0.5 m, clearance_weight 3)"
+      "strategy": "grid_astar (res 0.5 m, clearance_weight 5, avoiding 3 route(s))"
     },
     {
       "id": "R2",
       "rank": 2,
-      "waypoints": [
-        [
-          1.0,
-          5.0,
-          2.0
-        ],
-        [
-          2.5,
-          7.5,
-          0.0
-        ],
-        [
-          3.5,
-          8.5,
-          0.0
-        ],
-        [
-          6.5,
-          8.5,
-          0.0
-        ],
-        [
-          9.0,
-          6.0,
-          0.0
-        ],
-        [
-          9.0,
-          5.0,
-          2.0
-        ]
-      ],
-      "length_m": 13.721,
-      "min_clearance_m": 1.414,
-      "validation": {
-        "status": "valid",
-        "checks": {
-          "obstacle_clearance": true,
-          "bounds": true,
-          "altitude": true,
-          "distance": true
-        }
-      },
-      "strategy": "grid_astar (res 0.5 m, clearance_weight 1, avoiding 5 route(s))"
-    },
-    {
-      "id": "R3",
-      "rank": 3,
       "waypoints": [
         [
           1.0,
@@ -157,101 +109,51 @@
         }
       },
       "strategy": "detour +y (margin 0.3 m) [from session]"
+    },
+    {
+      "id": "R3",
+      "rank": 3,
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.5,
+          2.5,
+          2.0
+        ],
+        [
+          6.5,
+          2.5,
+          2.0
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "length_m": 10.071,
+      "min_clearance_m": 0.5,
+      "validation": {
+        "status": "valid",
+        "checks": {
+          "obstacle_clearance": true,
+          "bounds": true,
+          "altitude": true,
+          "distance": true
+        }
+      },
+      "strategy": "grid_astar (res 0.5 m, clearance_weight 0) [from session]"
     }
   ],
   "recommended_route_id": "R1",
-  "rejected_routes": [
-    {
-      "id": "X1",
-      "waypoints": [
-        [
-          1.0,
-          5.0,
-          2.0
-        ],
-        [
-          2.5,
-          1.5,
-          2.0
-        ],
-        [
-          7.5,
-          1.5,
-          2.0
-        ],
-        [
-          9.0,
-          5.0,
-          2.0
-        ]
-      ],
-      "failed_checks": [
-        "obstacle_clearance"
-      ],
-      "strategy": "detour -y (margin 1 m)"
-    },
-    {
-      "id": "X2",
-      "waypoints": [
-        [
-          1.0,
-          5.0,
-          2.0
-        ],
-        [
-          2.5,
-          5.0,
-          -1.5
-        ],
-        [
-          7.5,
-          5.0,
-          -1.5
-        ],
-        [
-          9.0,
-          5.0,
-          2.0
-        ]
-      ],
-      "failed_checks": [
-        "bounds"
-      ],
-      "strategy": "detour -z (margin 1 m)"
-    },
-    {
-      "id": "X3",
-      "waypoints": [
-        [
-          1.0,
-          5.0,
-          2.0
-        ],
-        [
-          2.5,
-          5.0,
-          6.5
-        ],
-        [
-          7.5,
-          5.0,
-          6.5
-        ],
-        [
-          9.0,
-          5.0,
-          2.0
-        ]
-      ],
-      "failed_checks": [
-        "altitude"
-      ],
-      "strategy": "detour +z (margin 1 m)"
-    }
-  ],
-  "attempts": 3,
+  "rejected_routes": [],
+  "attempts": 1,
   "max_attempts": 12,
-  "explanation": "R1 is the route with the greatest minimum clearance of 3 distinct valid route(s): 13.648 m long, minimum clearance 2.121 m (grid_astar (res 0.5 m, clearance_weight 3)). R2: 13.721 m, clearance 1.414 m (grid_astar (res 0.5 m, clearance_weight 1, avoiding 5 route(s))). R3: 10.722 m, clearance 0.800 m (detour +y (margin 0.3 m) [from session]). 3 candidate(s) were rejected by validation, e.g. X1 (detour -y (margin 1 m)) failed obstacle_clearance. Used 3 of 12 planning attempts. Agent note: Stub policy tried 3 generator call(s) (enough distinct routes).",
+  "explanation": "R1 is the route with the greatest minimum clearance of 3 distinct valid route(s): 17.118 m long, minimum clearance 2.828 m (grid_astar (res 0.5 m, clearance_weight 5, avoiding 3 route(s))). R2: 10.722 m, clearance 0.800 m (detour +y (margin 0.3 m) [from session]). R3: 10.071 m, clearance 0.500 m (grid_astar (res 0.5 m, clearance_weight 0) [from session]). Used 1 of 12 planning attempts. Agent note: The best clearance route is R1 with length 17.118\u202fm and minimum clearance 2.828\u202fm.",
   "constraint_changes": [
     "preference -> clearance"
   ]

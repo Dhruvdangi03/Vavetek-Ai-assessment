@@ -1,16 +1,13 @@
-{"time": "2026-12-17T08:07:13.996+00:00", "event": "request", "request": "Find three routes and recommend the shortest.", "scene": "datasets/case_c.json", "session": null}
-{"time": "2026-12-17T08:07:13.997+00:00", "event": "decision", "summary": "using LLM stub"}
-{"time": "2026-12-17T08:07:13.997+00:00", "event": "llm_call", "turn": 1, "llm": "stub", "text": "", "tool_calls": [{"name": "update_constraints", "arguments": "{\"preference\": \"shortest\"}"}]}
-{"time": "2026-12-17T08:07:13.998+00:00", "event": "tool_call", "tool": "update_constraints", "args": {"preference": "shortest"}}
-{"time": "2026-12-17T08:07:13.998+00:00", "event": "decision", "summary": "constraints changed: ['preference -> shortest']; 0 earlier route(s) no longer valid"}
-{"time": "2026-12-17T08:07:13.998+00:00", "event": "tool_result", "tool": "update_constraints", "result": {"ok": true, "changes": ["preference -> shortest"], "constraints": {"id": "C", "start": [1.0, 5.0, 2.0], "goal": [9.0, 5.0, 2.0], "max_altitude": 9.0, "max_distance": 30.0, "clearance": 0.5, "obstacles": [{"id": "wall", "min": [4.0, 0.0, 0.0], "max": [6.0, 10.0, 10.0]}], "preference": "shortest"}, "routes_still_valid": 0, "distinct_valid_routes": 0}}
-{"time": "2026-12-17T08:07:13.998+00:00", "event": "llm_call", "turn": 2, "llm": "stub", "text": "", "tool_calls": [{"name": "check_feasibility", "arguments": "{}"}]}
-{"time": "2026-12-17T08:07:13.998+00:00", "event": "tool_call", "tool": "check_feasibility", "args": {}}
-{"time": "2026-12-17T08:07:13.998+00:00", "event": "decision", "summary": "infeasible: WALL_SEPARATES_START_GOAL"}
-{"time": "2026-12-17T08:07:13.998+00:00", "event": "tool_result", "tool": "check_feasibility", "result": {"infeasible": true, "code": "WALL_SEPARATES_START_GOAL", "reason": "Obstacle wall spans x = 4..6 between start and goal and covers the whole allowed yz cross-section (largest gap 0.000 m < clearance 0.5 m), so every path must pass too close to it."}}
-{"time": "2026-12-17T08:07:13.998+00:00", "event": "llm_call", "turn": 3, "llm": "stub", "text": "", "tool_calls": [{"name": "finish", "arguments": "{\"summary\": \"Infeasibility was proven before any search: WALL_SEPARATES_START_GOAL\"}"}]}
-{"time": "2026-12-17T08:07:13.998+00:00", "event": "tool_call", "tool": "finish", "args": {"summary": "Infeasibility was proven before any search: WALL_SEPARATES_START_GOAL"}}
-{"time": "2026-12-17T08:07:13.999+00:00", "event": "decision", "summary": "agent finished: Infeasibility was proven before any search: WALL_SEPARATES_START_GOAL"}
-{"time": "2026-12-17T08:07:13.999+00:00", "event": "tool_result", "tool": "finish", "result": {"ok": true}}
-{"time": "2026-12-17T08:07:14.027+00:00", "event": "decision", "summary": "status infeasible; recommended None"}
-{"time": "2026-12-17T08:07:14.027+00:00", "event": "result", "status": "infeasible", "out": "results/result_C.json", "attempts": 0, "recommended": null}
+{"time": "2026-12-17T08:55:17.607+00:00", "event": "request", "request": "Find three routes and recommend the shortest.", "scene": "datasets/case_c.json", "session": null}
+{"time": "2026-12-17T08:55:18.045+00:00", "event": "decision", "summary": "using LLM openai:openai/gpt-oss-120b"}
+{"time": "2026-12-17T08:55:18.969+00:00", "event": "llm_call", "turn": 1, "llm": "openai:openai/gpt-oss-120b", "text": "", "tool_calls": [{"name": "check_feasibility", "arguments": "{}"}]}
+{"time": "2026-12-17T08:55:18.969+00:00", "event": "tool_call", "tool": "check_feasibility", "args": {}}
+{"time": "2026-12-17T08:55:18.969+00:00", "event": "decision", "summary": "infeasible: WALL_SEPARATES_START_GOAL"}
+{"time": "2026-12-17T08:55:18.969+00:00", "event": "tool_result", "tool": "check_feasibility", "result": {"infeasible": true, "code": "WALL_SEPARATES_START_GOAL", "reason": "Obstacle wall spans x = 4..6 between start and goal and covers the whole allowed yz cross-section (largest gap 0.000 m < clearance 0.5 m), so every path must pass too close to it."}}
+{"time": "2026-12-17T08:55:19.763+00:00", "event": "llm_call", "turn": 2, "llm": "openai:openai/gpt-oss-120b", "text": "", "tool_calls": [{"name": "finish", "arguments": "{\"summary\":\"No feasible route exists because the wall obstacle blocks the direct path and the required 0.5\u202fm clearance cannot be satisfied.\"}"}]}
+{"time": "2026-12-17T08:55:19.763+00:00", "event": "tool_call", "tool": "finish", "args": {"summary": "No feasible route exists because the wall obstacle blocks the direct path and the required 0.5\u202fm clearance cannot be satisfied."}}
+{"time": "2026-12-17T08:55:19.764+00:00", "event": "decision", "summary": "agent summary dropped (ranking changed): No feasible route exists because the wall obstacle blocks the direct path and the required 0.5\u202fm clearance cannot be satisfied."}
+{"time": "2026-12-17T08:55:19.764+00:00", "event": "decision", "summary": "agent finished: No feasible route exists because the wall obstacle blocks the direct path and the required 0.5\u202fm clearance cannot be satisfied."}
+{"time": "2026-12-17T08:55:19.764+00:00", "event": "tool_result", "tool": "finish", "result": {"ok": true}}
+{"time": "2026-12-17T08:55:19.800+00:00", "event": "decision", "summary": "status infeasible; recommended None"}
+{"time": "2026-12-17T08:55:19.800+00:00", "event": "result", "status": "infeasible", "out": "results/result_C.json", "attempts": 0, "recommended": null}

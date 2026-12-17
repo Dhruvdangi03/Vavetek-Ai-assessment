@@ -27,10 +27,8 @@
   "rejected_routes": [],
   "attempts": 0,
   "max_attempts": 12,
-  "explanation": "Obstacle wall spans x = 4..6 between start and goal and covers the whole allowed yz cross-section (largest gap 0.000 m < clearance 0.5 m), so every path must pass too close to it. Used 0 of 12 planning attempts. Agent note: Infeasibility was proven before any search: WALL_SEPARATES_START_GOAL",
-  "constraint_changes": [
-    "preference -> shortest"
-  ],
+  "explanation": "Obstacle wall spans x = 4..6 between start and goal and covers the whole allowed yz cross-section (largest gap 0.000 m < clearance 0.5 m), so every path must pass too close to it. Used 0 of 12 planning attempts.",
+  "constraint_changes": [],
   "shortfall": {
     "kind": "proven",
     "code": "WALL_SEPARATES_START_GOAL",
