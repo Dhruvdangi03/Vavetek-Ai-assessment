@@ -18,6 +18,7 @@ from .config import MAX_ATTEMPTS, MAX_TOOL_RETRIES
 from .constraints import apply_changes
 from .event_log import EventLog
 from .feasibility import prove_infeasible
+from .grounding import check_grounded
 from .planners import STRATEGIES, generate_routes
 from .ranking import ValidRoute, select_distinct
 from .scene import MalformedInput
@@ -95,6 +96,9 @@ class ToolBox:
         self.fault_injector = fault_injector
         self.finished = False
         self.finish_warned = False
+        self.stale_warned = False
+        self.search_warned = False
+        self.last_ranking: tuple[str, ...] | None = None   # what rank_routes last showed the LLM
         self.unresolved_input_error: str | None = None
         self.handlers = {
             "update_constraints": self.update_constraints,
@@ -141,6 +145,7 @@ class ToolBox:
     # -------------------------------------------------------------- tools
     def update_constraints(self, args: dict) -> dict:
         state = self.state
+        check_grounded(args, state.request)    # only changes the user actually asked for
         try:
             scene, notes = apply_changes(state.scene, args, state.scene_dir)
         except MalformedInput as exc:
@@ -210,10 +215,13 @@ class ToolBox:
 
     def rank_routes(self, args: dict) -> dict:
         chosen = self.distinct()
-        return {"preference": self.state.scene.preference,
-                "ranking": [{"rank": i, "final_id": f"R{i}", **route_summary(r)}
-                            for i, r in enumerate(chosen, start=1)],
-                "distinct_valid_routes": len(chosen)}
+        self.last_ranking = tuple(r.id for r in chosen)
+        # Show the ids exactly as they will appear in result.json (R1..R3).
+        ranking = [{**route_summary(r), "rank": i, "id": f"R{i}", "candidate_id": r.id}
+                   for i, r in enumerate(chosen, start=1)]
+        return {"preference": self.state.scene.preference, "ranking": ranking,
+                "distinct_valid_routes": len(chosen),
+                "note": "Quote these R ids and numbers in your finish summary."}
 
     def finish(self, args: dict) -> dict:
         state = self.state
@@ -225,9 +233,25 @@ class ToolBox:
                     "message": f"Only {found} distinct valid route(s) so far and {attempts_left} "
                                f"attempts left. Try other strategies or parameters, or call finish "
                                f"again to stop anyway."}
-        state.agent_summary = str(args.get("summary", ""))[:600]
+        if state.attempts == 0 and not state.proof and not self.search_warned:
+            self.search_warned = True    # carried-over routes were found for an earlier goal
+            return {"ok": False,
+                    "message": "You have not searched in this request (0 attempts used). Routes from "
+                               "earlier requests were found for a different goal; run generate_routes "
+                               "suited to the current preference, then rank_routes and finish."}
+        ranking_now = tuple(r.id for r in self.distinct())
+        if ranking_now and ranking_now != self.last_ranking and not self.stale_warned:
+            self.stale_warned = True     # the summary would quote an old ranking
+            return {"ok": False,
+                    "message": "The ranking changed since your last rank_routes call (or you did not "
+                               "call it). Call rank_routes, then finish with the current numbers."}
+        summary = str(args.get("summary", ""))[:600]
+        if ranking_now == self.last_ranking:
+            state.agent_summary = summary
+        else:                            # never put a stale summary next to the real metrics
+            self.log.write("decision", summary=f"agent summary dropped (ranking changed): {summary}")
         self.finished = True
-        self.log.write("decision", summary=f"agent finished: {state.agent_summary}")
+        self.log.write("decision", summary=f"agent finished: {summary}")
         return {"ok": True}
 
     # ------------------------------------------------------------ helpers

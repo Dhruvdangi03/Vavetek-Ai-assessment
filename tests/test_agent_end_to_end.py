@@ -218,3 +218,53 @@ def test_session_flow_a_then_b_then_clearance(tmp_path):
     clearances = [r["min_clearance_m"] for r in bc["routes"]]
     assert clearances == sorted(clearances, reverse=True)
     assert clearances[0] > b["routes"][0]["min_clearance_m"]
+
+
+def test_summary_quoting_an_old_ranking_is_refused_then_dropped(tmp_path):
+    # rank after detour, then find a shorter route, then finish without ranking again
+    llm = ScriptedLLM(("generate_routes", {"strategy": "detour"}), ("rank_routes", {}),
+                      ("generate_routes", {"strategy": "grid_astar", "params": {"avoid_existing": False}}),
+                      ("finish", {"summary": "R1 is 10.722 m"}))
+    _, result, events = run(tmp_path, REQUEST_A, llm=llm)
+    finish_replies = [e["result"] for e in events if e["event"] == "tool_result" and e["tool"] == "finish"]
+    assert finish_replies[0]["ok"] is False and "ranking changed" in finish_replies[0]["message"]
+    assert "Agent note" not in result["explanation"]       # the stale summary is not shown
+    assert result["routes"][0]["length_m"] < 10.722
+
+
+def test_rank_routes_shows_final_ids(tmp_path):
+    llm = ScriptedLLM(("generate_routes", {"strategy": "detour"}), ("rank_routes", {}),
+                      ("finish", {"summary": "R1 wins"}))
+    _, result, events = run(tmp_path, REQUEST_A, llm=llm)
+    ranking = next(e["result"]["ranking"] for e in events
+                   if e["event"] == "tool_result" and e["tool"] == "rank_routes")
+    assert [r["id"] for r in ranking] == ["R1", "R2", "R3"]
+    assert result["explanation"].endswith("Agent note: R1 wins")
+
+
+def test_model_cannot_remove_the_wall_to_escape_infeasibility(tmp_path):
+    # Replays what a real model did on case C: after the proof it removed the wall.
+    llm = ScriptedLLM(("check_feasibility", {}),
+                      ("update_constraints", {"remove_obstacle_ids": ["wall"]}),
+                      ("generate_routes", {"strategy": "direct"}))
+    _, result, events = run(tmp_path, REQUEST_A, scene="case_c.json", llm=llm)
+    refused = [e["result"] for e in events if e["event"] == "tool_result" and e["tool"] == "update_constraints"]
+    assert "Refused" in refused[0]["error"]
+    assert result["status"] == "infeasible"
+    assert result["constraints_applied"]["obstacle_ids"] == ["wall"]
+    assert result["routes"] == []
+
+
+def test_finishing_on_carried_over_routes_without_searching_is_reminded_once(tmp_path):
+    # This happened with a real model: it re-ranked the session's routes and stopped.
+    session = tmp_path / "session.json"
+    run(tmp_path, REQUEST_A, session=session, name="first")     # stub finds 3 routes
+    llm = ScriptedLLM(("update_constraints", {"preference": "clearance"}), ("rank_routes", {}),
+                      ("finish", {"summary": "done"}),
+                      ("generate_routes", {"strategy": "grid_astar", "params": {"clearance_weight": 3}}),
+                      ("rank_routes", {}))
+    _, result, events = run(tmp_path, "Now find the route with the greatest clearance.",
+                            llm=llm, session=session, name="second")
+    first_finish = next(e["result"] for e in events if e["event"] == "tool_result" and e["tool"] == "finish")
+    assert first_finish["ok"] is False and "not searched" in first_finish["message"]
+    assert result["attempts"] == 1 and result["preference"] == "clearance"

@@ -3,6 +3,8 @@
 MAX_ATTEMPTS = 12          # planning attempts per request
 MAX_TOOL_RETRIES = 3       # retries for one failed tool call
 MAX_LLM_RETRIES = 3        # retries for one failed LLM call
+LLM_RETRY_BASE_DELAY_S = 2.0   # wait 2, 4, 8 s between LLM retries...
+LLM_RETRY_MAX_DELAY_S = 30.0   # ...or what the server asks (Retry-After), at most this
 MAX_WAYPOINTS = 30         # waypoints per route, start and goal included
 MAX_ROUTES = 3             # routes reported per request
 
