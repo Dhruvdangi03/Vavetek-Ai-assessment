@@ -29,6 +29,8 @@ Set `LLM_PROVIDER` in `.env`:
 | `ollama` | A **local Ollama** model (through Ollama's OpenAI-compatible `/v1` API) | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` |
 | `stub`   | An offline rule-based policy that speaks the same tool-calling protocol (used by the tests) | none |
 
+If `LLM_PROVIDER` is not set (for example, there is no `.env`), the **stub is used by default**. `run.py` then prints a notice to stderr and writes it to the event log, so a stub run is never mistaken for a real-model run.
+
 For a free option, use the Groq free tier: create a key at console.groq.com and set:
 ```
 LLM_PROVIDER=openai

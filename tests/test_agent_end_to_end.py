@@ -268,3 +268,22 @@ def test_finishing_on_carried_over_routes_without_searching_is_reminded_once(tmp
     first_finish = next(e["result"] for e in events if e["event"] == "tool_result" and e["tool"] == "finish")
     assert first_finish["ok"] is False and "not searched" in first_finish["message"]
     assert result["attempts"] == 1 and result["preference"] == "clearance"
+
+
+def test_unset_provider_prints_a_stub_notice(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("nav_agent.cli.load_dotenv", lambda: None)   # ignore any local .env
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    out, log = tmp_path / "r.json", tmp_path / "run.jsonl"
+    main(["--scene", str(DATASETS / "case_a.json"), "--request", "Find three routes and recommend the shortest.",
+          "--out", str(out), "--log", str(log)])
+    assert "LLM_PROVIDER is not set" in capsys.readouterr().err
+    assert "LLM_PROVIDER is not set" in log.read_text()
+    assert json.loads(out.read_text())["status"] == "ok"
+
+
+def test_configured_provider_prints_no_notice(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("nav_agent.cli.load_dotenv", lambda: None)
+    monkeypatch.setenv("LLM_PROVIDER", "stub")
+    main(["--scene", str(DATASETS / "case_a.json"), "--request", "Find three routes and recommend the shortest.",
+          "--out", str(tmp_path / "r.json"), "--log", str(tmp_path / "run.jsonl")])
+    assert "LLM_PROVIDER is not set" not in capsys.readouterr().err
